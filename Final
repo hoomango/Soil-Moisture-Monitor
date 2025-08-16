@@ -1,0 +1,72 @@
+b = readDigitalPin(m5, 'D13');
+r = readDigitalPin(m5, 'D14');
+start = false;
+wet = false;
+notwet = false;
+
+% Variables for graphing
+moistureLog = [];
+timeLog = [];
+startTime = tic;
+
+% Set up live updating plot
+figure;
+animatedPlot = animatedline('Color', 'r'); 
+xlabel(' Time (s)');
+ylabel('Soil Moisture  (V)');
+title('Moisture tracker');
+grid on;
+
+
+while start == false
+    b = readDigitalPin(m5, 'D13');
+    if b == false
+        start = true;
+    end
+end
+
+
+while start == true
+
+    wetness = readVoltage(m5, 'D36');
+    r = readDigitalPin(m5, 'D14');
+    b = readDigitalPin(m5, 'D13');
+
+    % Log time and wetness
+    elapsedTime = toc(startTime); 
+    moistureLog = [moistureLog, wetness];
+    timeLog = [timeLog, elapsedTime];
+
+
+    addpoints(animatedPlot, elapsedTime, wetness);
+    drawnow; 
+
+    % Display wetness level
+    disp(['Wetness: ', num2str(wetness)]);
+
+    % Determine wetness state
+    if wetness > 1.55
+        notwet = true;
+        wet = false;
+    else
+        wet = true;
+        notwet = false;
+    end
+
+    % Handle wet state
+    if wet == true
+        disp('It is wet now and no need to water more');
+        writeDigitalPin(m5, 'D26', false); 
+    elseif notwet == true
+        writeDigitalPin(m5, 'D26', true); 
+    end
+
+
+    if r == false
+        writeDigitalPin(m5, 'D26', false); 
+        disp('System stopped.');
+        start = false;
+    end
+
+    pause(0.1); 
+end
